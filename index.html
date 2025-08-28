@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript To-Do App</title>
+    <style>
+        /* --- Import Font --- */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+
+        /* --- General Styling --- */
+        :root {
+            --color-primary: #6D28D9;
+            --color-primary-light: #8B5CF6;
+            --color-success: #10B981;
+            --color-danger: #EF4444;
+            --color-surface: #ffffff;
+            --color-background: #F3F4F6;
+            --color-text: #1F2937;
+            --color-text-light: #6B7280;
+            --color-border: #D1D5DB;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--color-background);
+            background-image: linear-gradient(to top right, #E0E7FF, var(--color-background));
+            color: var(--color-text);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem 1rem;
+        }
+
+        /* --- Main App Container --- */
+        .todo-app {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--color-surface);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid white;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--color-primary);
+            margin-top: 0;
+            font-weight: 700;
+        }
+
+        /* --- Form for Adding To-Dos --- */
+        .todo-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .todo-input {
+            flex-grow: 1;
+            border: 1px solid var(--color-border);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            transition: box-shadow 0.2s ease;
+        }
+        .todo-input:focus {
+            outline: none;
+            border-color: var(--color-primary-light);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3);
+        }
+
+        .add-btn {
+            border: none;
+            background-image: linear-gradient(to right, var(--color-primary-light) 0%, var(--color-primary) 100%);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-sm);
+        }
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- Filter Buttons --- */
+        .filters {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-btn {
+            background-color: #fff;
+            border: 1px solid var(--color-border);
+            border-radius: 999px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .filter-btn.active {
+            background-color: var(--color-primary);
+            color: white;
+            border-color: var(--color-primary);
+        }
+        .filter-btn:not(.active):hover {
+            background-color: #F9FAFB;
+            border-color: #9CA3AF;
+        }
+
+        /* --- To-Do List --- */
+        .todo-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid var(--color-border);
+            animation: fadeIn 0.5s ease; /* Animation for new items */
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .todo-item:last-child {
+            border-bottom: none;
+        }
+        .todo-item.done .todo-text {
+            text-decoration: line-through;
+            color: var(--color-text-light);
+        }
+
+        .todo-text {
+            flex-grow: 1;
+            margin: 0 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-btn, .delete-btn {
+            border: none;
+            background: none;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+        .toggle-btn { color: var(--color-success); }
+        .delete-btn { color: var(--color-danger); }
+
+        .toggle-btn:hover { background-color: rgba(16, 185, 129, 0.1); transform: scale(1.1); }
+        .delete-btn:hover { background-color: rgba(239, 68, 68, 0.1); transform: scale(1.1); }
+
+        /* --- Empty State --- */
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--color-text-light);
+        }
+
+        /* --- Accessibility: ARIA Live Region --- */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PHASE 1, STEP A: THE HTML STRUCTURE -->
+    <div class="todo-app">
+        <h1>JS To-Do App</h1>
+
+        <!-- Form for adding new to-dos -->
+        <form class="todo-form" id="todo-form">
+            <input type="text" class="todo-input" id="todo-input" placeholder="e.g., Buy milk" autocomplete="off">
+            <button type="submit" class="add-btn">Add</button>
+        </form>
+
+        <!-- Filter buttons -->
+        <div class="filters" id="filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="active">Active</button>
+            <button class="filter-btn" data-filter="done">Done</button>
+        </div>
+
+        <!-- The list where to-dos will be rendered -->
+        <ul class="todo-list" id="todo-list">
+            <!-- To-do items will be dynamically inserted here by JavaScript -->
+        </ul>
+
+        <!-- ARIA Live Region for screen reader announcements. It's visually hidden. -->
+        <p id="status-message" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    </div>
+
+    <!-- PHASE 1, STEP B: THE JAVASCRIPT LOGIC -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. DOM ELEMENT REFERENCES ---
+            const todoForm = document.getElementById('todo-form');
+            const todoInput = document.getElementById('todo-input');
+            const todoList = document.getElementById('todo-list');
+            const filters = document.getElementById('filters');
+            const statusMessage = document.getElementById('status-message');
+
+            // --- 2. STATE MANAGEMENT ---
+            let todos = loadFromStorage(); // The single source of truth for our app's data
+            let currentFilter = 'all';
+
+            // --- 3. RENDER FUNCTION ---
+            // This function takes the current state and updates the DOM.
+            const render = () => {
+                todoList.innerHTML = ''; // Clear the list before re-rendering
+
+                const filteredTodos = todos.filter(todo => {
+                    if (currentFilter === 'active') return !todo.done;
+                    if (currentFilter === 'done') return todo.done;
+                    return true; // 'all'
+                });
+
+                if (filteredTodos.length === 0) {
+                    const emptyState = document.createElement('li');
+                    emptyState.className = 'empty-state';
+                    emptyState.textContent = 'No to-dos to show. Add one above!';
+                    todoList.appendChild(emptyState);
+                    return;
+                }
+
+                filteredTodos.forEach(todo => {
+                    const li = document.createElement('li');
+                    li.className = `todo-item ${todo.done ? 'done' : ''}`;
+                    li.dataset.id = todo.id;
+
+                    li.innerHTML = `
+                        <button class="toggle-btn" aria-label="${todo.done ? 'Mark as active' : 'Mark as done'}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                                ${todo.done ? '<path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>' : '<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>'}
+                            </svg>
+                        </button>
+                        <p class="todo-text">${todo.text}</p>
+                        <button class="delete-btn" aria-label="Delete to-do">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                            </svg>
+                        </button>
+                    `;
+                    todoList.appendChild(li);
+                });
+            };
+
+            // --- 4. EVENT LISTENERS ---
+
+            // Add a new to-do
+            todoForm.addEventListener('submit', e => {
+                e.preventDefault();
+                const newText = todoInput.value.trim();
+
+                // Validation: Block empty or duplicate input
+                if (newText === '') {
+                    announce('Please enter a to-do.');
+                    return;
+                }
+                if (todos.some(todo => todo.text.toLowerCase() === newText.toLowerCase())) {
+                    announce(`To-do item "${newText}" already exists.`);
+                    return;
+                }
+
+                const newTodo = {
+                    id: Date.now(),
+                    text: newText,
+                    done: false,
+                };
+
+                todos.push(newTodo);
+                saveToStorage();
+                render();
+                announce(`Added "${newText}".`);
+                todoInput.value = '';
+                todoInput.focus();
+            });
+
+            // Toggle or delete a to-do (using event delegation)
+            todoList.addEventListener('click', e => {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const parentLi = target.closest('.todo-item');
+                if (!parentLi) return;
+
+                const todoId = Number(parentLi.dataset.id);
+                const todo = todos.find(t => t.id === todoId);
+                if (!todo) return;
+
+                if (target.classList.contains('toggle-btn')) {
+                    todo.done = !todo.done;
+                    announce(`"${todo.text}" marked as ${todo.done ? 'done' : 'active'}.`);
+                }
+
+                if (target.classList.contains('delete-btn')) {
+                    todos = todos.filter(t => t.id !== todoId);
+                    announce(`Deleted "${todo.text}".`);
+                }
+
+                saveToStorage();
+                render();
+            });
+
+            // Filter to-dos
+            filters.addEventListener('click', e => {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                currentFilter = target.dataset.filter;
+
+                // Update active button style
+                document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+                target.classList.add('active');
+                
+                render();
+            });
+
+            // --- 5. LOCALSTORAGE & ACCESSIBILITY HELPERS ---
+
+            // Save state to localStorage with error handling
+            function saveToStorage() {
+                try {
+                    localStorage.setItem('todos-vanilla-js', JSON.stringify(todos));
+                } catch (e) {
+                    console.error("Failed to save to localStorage", e);
+                    announce("Could not save your to-dos. Please check your browser settings.");
+                }
+            }
+
+            // Load state from localStorage with error handling
+            function loadFromStorage() {
+                try {
+                    const storedTodos = localStorage.getItem('todos-vanilla-js');
+                    return storedTodos ? JSON.parse(storedTodos) : [];
+                } catch (e) {
+                    console.error("Failed to load from localStorage", e);
+                    announce("Could not load your saved to-dos.");
+                    return [];
+                }
+            }
+
+            // Announce messages to screen readers
+            function announce(message) {
+                statusMessage.textContent = message;
+                // Clear after a delay so it can be re-announced
+                setTimeout(() => {
+                    statusMessage.textContent = '';
+                }, 3000);
+            }
+
+            // --- 6. INITIAL RENDER ---
+            render();
+        });
+    </script>
+</body>
+</html>
